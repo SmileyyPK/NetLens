@@ -195,7 +195,11 @@ class DnsTab(QWidget):
         box.addWidget(self.summary)
         self.model = DnsModel()
         self.table = _table(self.model, 280)
-        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.Fixed)
+        header.setSectionResizeMode(0, QHeaderView.Stretch)
+        for column in range(1, self.model.columnCount()):
+            self.table.setColumnWidth(column, 150 if column == 1 else 116)
         box.addWidget(self.table)
         box.addWidget(label(t("dns.legend"), 11, theme.DIM, wrap=True))
         layout.addWidget(panel)

@@ -247,7 +247,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "speed.server": "{where} · {when} · used {used}",
         "speed.never": "No test yet. A test takes about 25 seconds.",
         "speed.history": "Earlier tests",
-        "speed.history_note": "{count} tests · average ↓ {avg}",
+        "speed.history_note": "tests: {count} · average ↓ {avg}",
         "speed.col.when": "When",
         "speed.col.down": "Download",
         "speed.col.up": "Upload",
