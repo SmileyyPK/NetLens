@@ -118,7 +118,9 @@ class HistoryTest(unittest.TestCase):
             history = History(path)
             history.add_event("network", "net", {})
             history.close()
-            self.assertEqual(len(History(path).events()), 1)
+            again = History(path)
+            self.assertEqual(len(again.events()), 1)
+            again.close()                       # Windows cannot delete an open database
 
 
 def scan(*devs, ts=None):

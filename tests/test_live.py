@@ -1,5 +1,6 @@
 """On this machine, without the internet: pinging and tracing localhost, the local network and the ARP table."""
 
+import sys
 import unittest
 
 from netlens.net import arp, iface, ping, trace
@@ -10,7 +11,8 @@ class LiveTest(unittest.TestCase):
         result = ping.ping("127.0.0.1", timeout=2.0)
         self.assertTrue(result.ok, result)
         self.assertLess(result.rtt, 500)
-        self.assertIn(ping.method(), ("socket", "windows", "command"))
+        expected = "icmp.dll" if sys.platform.startswith("win") else "socket"
+        self.assertEqual(ping.method(), expected)     # the fast way, without administrator rights
 
     def test_unknown_host(self):
         self.assertFalse(ping.ping("no-such-host.invalid", timeout=1.0).ok)
