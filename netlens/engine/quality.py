@@ -139,6 +139,19 @@ class ProblemDetector:
     def _recent(self, seconds: float, now: float) -> list[tuple[float, dict]]:
         return [r for r in self.rounds if r[0] >= now - seconds]
 
+    def _after_outage(self, rounds: list[tuple[float, dict]]) -> list[tuple[float, dict]]:
+        """Only the rounds after the last outage: once the line is back, the lost pings of the outage itself must
+        not keep it going as 'packet loss' for another minute."""
+        run, cut = 0, 0
+        for index, (_ts, r) in enumerate(rounds):
+            if r.get("internet") is None and r.get("backup") is None:
+                run += 1
+                if run >= self.limits.lost_in_row:
+                    cut = index + 1
+            else:
+                run = 0
+        return rounds[cut:]
+
     def current(self, now: float) -> tuple[Optional[str], Optional[float], Optional[float]]:
         """(kind of trouble right now or None, internet loss %, internet delay ms)."""
         tail = list(self.rounds)[-self.limits.lost_in_row:]
@@ -148,7 +161,7 @@ class ProblemDetector:
             return "lan", None, None
         if full and all(r.get("internet") is None and r.get("backup", None) is None for _ts, r in tail):
             return "outage", 100.0, None
-        minute = self._recent(60, now)
+        minute = self._after_outage(self._recent(60, now))
         internet = [min((v for v in (r.get("internet"), r.get("backup")) if v is not None), default=None)
                     for _ts, r in minute]
         primary = [r.get("internet") for _ts, r in minute]
