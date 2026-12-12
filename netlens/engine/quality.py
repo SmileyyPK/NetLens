@@ -54,20 +54,28 @@ def summarize(values: list[Optional[float]]) -> Stats:
 
 
 class LiveQuality:
-    """The last `keep` rounds of pings for each target (time, delay or None for lost)."""
+    """The last `keep` rounds of pings for each target (time, delay or None for lost).
+
+    Rounds taken while a speed test fills the line on purpose are remembered as `loaded`: they stay in the
+    charts but do not count in stats(), so a test does not make the connection look bad afterwards."""
 
     def __init__(self, keep: int = 600) -> None:
         self.samples: dict[str, deque] = {t: deque(maxlen=keep) for t in TARGETS}
+        self.loaded: deque = deque(maxlen=keep)
 
-    def add(self, ts: float, results: dict[str, Optional[float]]) -> None:
+    def add(self, ts: float, results: dict[str, Optional[float]], loaded: bool = False) -> None:
         for target, rtt in results.items():
             if target in self.samples:
                 self.samples[target].append((ts, rtt))
+        if loaded:
+            self.loaded.append(ts)
 
     def stats(self, target: str, seconds: float = 60.0, now: Optional[float] = None) -> Stats:
         now = now or time.time()
-        values = [rtt for ts, rtt in self.samples.get(target, ()) if ts >= now - seconds]
-        return summarize(values)
+        loaded = set(self.loaded)
+        recent = [(ts, rtt) for ts, rtt in self.samples.get(target, ()) if ts >= now - seconds]
+        calm = [rtt for ts, rtt in recent if ts not in loaded]
+        return summarize(calm if calm else [rtt for _ts, rtt in recent])
 
     def series(self, target: str, seconds: float, now: Optional[float] = None) -> tuple[list[float], list]:
         now = now or time.time()

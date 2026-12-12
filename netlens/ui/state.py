@@ -69,7 +69,7 @@ class LiveState(QObject):
 
     def add(self, snap: Snapshot) -> None:
         self.snapshot = snap
-        self.quality.add(snap.ts, snap.results)
+        self.quality.add(snap.ts, snap.results, loaded=snap.testing)
         if snap.rates:
             self.times.append(snap.ts)
             self.down.append(snap.rates.down)

@@ -239,7 +239,8 @@ class Collector(QObject):
                 results[name] = answer.rtt if answer.ok else None
             except Exception:
                 results[name] = None
-        self.aggregator.add(now, results)
+        if not self.testing:      # a speed test fills the line on purpose: keep its delays out of the history
+            self.aggregator.add(now, results)
 
         # 2. problems (not while a speed test fills the line on purpose)
         changes, events = [], []
