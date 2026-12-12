@@ -43,8 +43,15 @@ class Node(QGraphicsObject):
         self._title = metrics.elidedText(title, Qt.ElideRight, 150)
         self._width = max(2 * radius + 8, metrics.horizontalAdvance(self._title) + 16, 90)
 
+    @property
+    def side(self) -> bool:
+        """Provider routers sit on the line to the internet: their labels go to the right, not under the line."""
+        return self.kind in ("hop", "internet")
+
     def boundingRect(self) -> QRectF:
         r = self.radius + 14
+        if self.side:
+            return QRectF(-r, -r, r + self.radius + 10 + self._width, 2 * r)
         return QRectF(-max(r, self._width / 2), -r, max(2 * r, self._width), 2 * r + 40)
 
     def paint(self, painter: QPainter, option, widget=None) -> None:
@@ -73,6 +80,15 @@ class Node(QGraphicsObject):
         size = int(r * 0.95)
         painter.drawPixmap(QRectF(-size / 2, -size / 2, size, size).toRect(),
                            pixmap(self.kind, theme.TEXT if not self.dim else theme.MUTED, size))
+        if self.side:
+            left = r + 10
+            painter.setFont(theme.sans(12, QFont.DemiBold))
+            painter.setPen(QColor(theme.MUTED))
+            painter.drawText(QRectF(left, -17, self._width, 18), Qt.AlignLeft | Qt.AlignVCenter, self._title)
+            painter.setFont(theme.mono(10))
+            painter.setPen(QColor(theme.DIM))
+            painter.drawText(QRectF(left, 0, self._width, 15), Qt.AlignLeft | Qt.AlignVCenter, self.subtitle)
+            return
         painter.setFont(theme.sans(12, QFont.DemiBold))
         painter.setPen(QColor(theme.TEXT if not self.dim else theme.MUTED))
         painter.drawText(QRectF(-self._width / 2, r + 4, self._width, 18), Qt.AlignCenter, self._title)
@@ -266,17 +282,18 @@ class MapPage(Page):
         online_count = sum(1 for d in live.devices if live.is_online(d))
         self.set_subtitle(t("map.subtitle", online=online_count, cidr=net.cidr) if net else t("map.subtitle_offline"))
 
+        hops = self._provider_hops()
+        top = -max(330.0, (len(hops) + 1) * 90.0)      # room for every provider router between the two
         internet = self._add(Node("internet", "internet", t("map.internet"),
                                   live.router.external_ip if live.router and live.router.external_ip else "",
-                                  theme.RED, 30), QPointF(0, -330))
+                                  theme.RED, 30), QPointF(0, top))
         router_title = router_row.label if router_row else (live.router.model if live.router else t("kind.router"))
         router = self._add(Node(router_row.key if router_row else "router", "router", router_title,
                                 net.gateway if net and net.gateway else "", theme.KIND["router"], 34),
                            QPointF(0, 0))
-        hops = self._provider_hops()
         previous = internet
         for index, (addr, name, rtt) in enumerate(reversed(hops)):
-            y = -330 + (index + 1) * 330 / (len(hops) + 1)
+            y = top + 70 + index * (-top - 140) / max(1, len(hops) - 1) if len(hops) > 1 else top / 2
             node = self._add(Node(f"hop:{addr}", "hop", name or addr, fmt.ms(rtt) if rtt else addr, theme.MUTED,
                                   9), QPointF(0, y))
             node.setFlag(QGraphicsItem.ItemIsSelectable, False)
