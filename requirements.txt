@@ -1,0 +1,4 @@
+PySide6-Essentials==6.8.3
+psutil>=5.9.8  # network interfaces, counters and connections (macOS and Windows)
+scapy>=2.6     # raw ARP scan and traceroute when the system allows raw packets (Npcap on Windows, root on macOS)
+certifi>=2023.7  # HTTPS certificates in the packaged app (speed test, update check)
