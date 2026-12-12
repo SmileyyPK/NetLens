@@ -1,0 +1,69 @@
+name: release
+
+# Buduje NetLens do pobrania (macOS Apple Silicon, macOS Intel, Windows).
+# Wypchnięcie tagu, np. `git tag v1.0.1 && git push --tags`, publikuje je w Releases.
+# Uruchomienie ręczne (Actions -> release -> Run workflow) tylko buduje i testuje.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: build (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform: macOS-AppleSilicon
+          - os: macos-15-intel
+            platform: macOS-Intel
+          - os: windows-latest
+            platform: Windows
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Zależności
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt "pyinstaller>=6.10" pillow
+      - name: Testy
+        run: python -m pytest -q
+      - name: Budowanie i test
+        run: python packaging/build.py ${{ matrix.platform }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: dist/upload/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    # always(): publikujemy to, co się zbudowało, nawet gdy jeden system czeka na maszynę.
+    # Ponowienie nieudanego buildu (Re-run failed jobs) dogra brakujący plik.
+    if: always() && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: upload
+          merge-multiple: true
+      - name: Publikacja w Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la upload
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" upload/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" upload/* --repo "$GITHUB_REPOSITORY" \
+              --title "$GITHUB_REF_NAME" --generate-notes --latest
+          fi

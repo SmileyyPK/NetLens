@@ -1,0 +1,27 @@
+name: tests
+
+# Testy przy każdym pushu na macOS i Windowsie (parsery, DNS, wykrywanie problemów, historia i okno).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Zależności
+        run: python -m pip install -r requirements-dev.txt
+      - name: Testy
+        run: python -m pytest -v
