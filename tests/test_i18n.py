@@ -27,7 +27,10 @@ class TextsTest(unittest.TestCase):
     def test_every_literal_key_in_code_exists(self):
         used = set()
         for path in PACKAGE.rglob("*.py"):
-            used |= set(re.findall(r"""\bt\(\s*["']([a-z_]+\.[a-z0-9_.]+)["']""", path.read_text(encoding="utf-8")))
+            if path.name == "selfupdate.py":  # ma własne teksty EN/PL (selfupdate.t)
+                continue
+            used |= set(re.findall(r"""(?<!selfupdate\.)\bt\(\s*["']([a-z_]+\.[a-z0-9_.]+)["']""",
+                                   path.read_text(encoding="utf-8")))
         missing = sorted(k for k in used if not k.endswith(".") and k not in i18n.STRINGS["en"])
         self.assertEqual(missing, [])
 

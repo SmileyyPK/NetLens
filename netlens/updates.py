@@ -38,6 +38,8 @@ class Release:
     page_url: str       # strona wydania na GitHubie
     download_url: str   # plik dla tego systemu albo strona wydania, gdy go brak
     notes: str = ""
+    sha256: str = ""    # skrót pliku podany przez GitHuba (pusty, gdy wersję znamy tylko ze strony)
+    size: int = 0
 
 
 def parse_version(text: str) -> tuple[int, ...]:
@@ -147,10 +149,14 @@ def fetch_latest(repo: str, app: str, opener: Callable = _open, timeout: float =
         raise UpdateError(t("update.err.no_version"))
     page = str(data.get("html_url") or f"https://github.com/{OWNER}/{repo}/releases/latest")
     wanted = asset_name(app)
-    download = next((str(a.get("browser_download_url")) for a in data.get("assets") or []
-                     if a.get("name") == wanted and a.get("browser_download_url")), page)
+    asset = next((a for a in data.get("assets") or []
+                  if a.get("name") == wanted and a.get("browser_download_url")), None)
+    download = str(asset.get("browser_download_url")) if asset else page
+    digest = str((asset or {}).get("digest") or "")
     return Release(version=tag.lstrip("vV"), page_url=page, download_url=download,
-                   notes=str(data.get("body") or "").strip())
+                   notes=str(data.get("body") or "").strip(),
+                   sha256=digest.split(":", 1)[1] if digest.startswith("sha256:") else "",
+                   size=int((asset or {}).get("size") or 0))
 
 
 def check(repo: str, app: str, current: str, opener: Callable = _open,
