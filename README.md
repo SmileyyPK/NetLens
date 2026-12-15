@@ -82,6 +82,7 @@ administrator rights. The interface is in English by default; Polish is one clic
 | 🧪 | **DNS test** | Your router, the DNS this computer uses and six public resolvers (Cloudflare, Google, Quad9, OpenDNS, AdGuard, Control D): first lookup, cached, uncached, success rate and whether they redirect names that do not exist. Plus *Do the servers agree?* for any name. |
 | 🧭 | **Traceroute** | Every hop to any host with best and average delay, loss, names and a delay bar; the biggest jump is pointed out. No administrator rights needed. |
 | 📊 | **Traffic** | This computer live and over 24 h / 7 days, **the whole home** from the router's counters (UPnP), and per-program traffic on this computer. |
+| 🔄 | **One-click updates** | When a new version is out, a banner offers **Update now**: the app downloads it, checks its SHA-256, replaces itself and opens again. |
 
 <p align="center">
   <img src="docs/timeline.jpg" width="860" alt="Network Timeline: delays with problems shaded, packet loss, traffic and the devices that were online">
@@ -301,7 +302,7 @@ netlens/
 │   ├── charts.py         QPainter charts (lines with problem bands, presence lanes, bars, gauge, score ring)
 │   └── state.py          live buffers on the UI thread
 ├── app.py                single instance, tray / menu bar, notifications, update check, start options
-├── hub.py · updates.py · settings.py · i18n.py · theme.py · paths.py · autostart.py · fmt.py
+├── hub.py · updates.py · selfupdate.py · settings.py · i18n.py · theme.py · paths.py · autostart.py · fmt.py
 packaging/                PyInstaller build and smoke test
 scripts/                  icon and MAC database generators
 tests/                    pytest (runs on macOS and Windows in GitHub Actions)
