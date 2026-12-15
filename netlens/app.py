@@ -15,7 +15,7 @@ import sys
 import time
 from typing import Optional, Sequence
 
-from . import APP_NAME, REPO, __version__, hub, i18n, paths, theme, updates
+from . import APP_NAME, REPO, __version__, hub, i18n, paths, selfupdate, theme, updates
 from .settings import Settings
 
 SERVER = "NetLens-" + "".join(ch for ch in getpass.getuser() if ch.isalnum())
@@ -194,7 +194,7 @@ class Controller:
 
     def _on_release(self, release, error) -> None:
         if release is not None:
-            self.ensure_window().show_release(release.version, release.download_url)
+            self.ensure_window().show_release(release)
             if self.window:
                 self.window.pages["settings"].set_update_status(i18n.t("update.banner", version=release.version))
             return
@@ -226,6 +226,7 @@ def run(argv: Optional[Sequence[str]] = None) -> int:
         settings.language = args.language
         settings.save()
     i18n.set_language(settings.language)
+    selfupdate.language = i18n.language
 
     from PySide6.QtCore import QTimer
     from PySide6.QtGui import QIcon

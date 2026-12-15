@@ -11,7 +11,7 @@ from PySide6.QtGui import (QBrush, QColor, QDesktopServices, QFont, QKeySequence
                            QPixmap, QShortcut)
 from PySide6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QStackedWidget, QVBoxLayout, QWidget
 
-from .. import fmt, theme
+from .. import fmt, selfupdate, theme
 from ..i18n import t
 from .base import Dot, GlassPanel, button, label, paint_backdrop
 from .devices import DevicesPage
@@ -150,26 +150,47 @@ class Sidebar(GlassPanel):
 
 
 class Banner(GlassPanel):
+    self_update = Signal(str, str)  # "status" / "failed" / "quit", tekst (z wątku aktualizacji)
+
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent, radius=14, glow=theme.RED, glow_at=(0.0, 0.5), glow_alpha=60)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(16, 8, 10, 8)
         self.text = label("", 13, theme.TEXT, QFont.DemiBold)
         layout.addWidget(self.text, 1)
-        self.url = ""
-        layout.addWidget(button(t("update.download"), self._open, primary=True, height=30))
+        self.release = None
+        self.action = button(selfupdate.t("install"), self._open, primary=True, height=30)
+        layout.addWidget(self.action)
         layout.addWidget(button(t("update.later"), self.hide, primary=False, height=30))
+        self.self_update.connect(self._on_self_update)
         self.hide()
 
-    def show_release(self, version: str, url: str) -> None:
-        self.text.setText(t("update.banner", version=version))
-        self.url = url
+    def show_release(self, release) -> None:
+        self.release = release
+        if self.action.isEnabled():  # trwająca aktualizacja pokazuje swój postęp
+            self.text.setText(t("update.banner", version=release.version))
         self.show()
 
     def _open(self) -> None:
-        if self.url:
-            QDesktopServices.openUrl(QUrl(self.url))
-        self.hide()
+        """Pobiera nową wersję, podmienia aplikację i uruchamia ją ponownie (bez możliwości: przeglądarka)."""
+        if not self.release:
+            return
+        emit = self.self_update.emit
+        if selfupdate.update_or_open(self.release, lambda url: QDesktopServices.openUrl(QUrl(url)),
+                                     lambda text: emit("status", text), lambda: emit("quit", ""),
+                                     on_failed=lambda text: emit("failed", text)):
+            self.action.setEnabled(False)
+        else:
+            self.hide()
+
+    def _on_self_update(self, kind: str, text: str) -> None:
+        if kind == "quit":
+            from PySide6.QtWidgets import QApplication
+            QApplication.quit()
+            return
+        self.text.setText(text)
+        if kind == "failed":
+            self.action.setEnabled(True)
 
 
 class Toast(GlassPanel):
@@ -333,8 +354,8 @@ class MainWindow(QWidget):
         new = [d for d in live.devices if d.first_seen > max(self.seen_devices, first + 1)]
         self.sidebar.buttons["devices"].set_badge(str(len(new)) if new and self.section != "devices" else "")
 
-    def show_release(self, version: str, url: str) -> None:
-        self.banner.show_release(version, url)
+    def show_release(self, release) -> None:
+        self.banner.show_release(release)
 
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
